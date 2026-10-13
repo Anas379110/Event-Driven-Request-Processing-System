@@ -1,21 +1,21 @@
-# نظام معالجة الطلبات المبني على الأحداث
-**Event-Driven Order Processing System** · التصنيف: خلفية (Backend)
+# Event-Driven Order Processing System
+**Event-Driven Order Processing System** · Classification: Backend
 
-> هذا المشروع خاص بشركة/عميل محدد، والكود المصدري غير منشور.
+> This project is for a specific client, and the source code is not public.
 > Private client work — the source code is not public.
 
-## نبذة عن المشروع
-نظام طلبات بـ Microservices يستخدم Kafka كـ Event Bus.
+## Project Overview
+Order system implemented with Microservices using Kafka as the Event Bus.
 
-## أبرز النقاط
-- نمط Saga للمعاملات الموزعة
-- Outbox Pattern للاتساق المعاملاتي
-- HPA على Kubernetes بناءً على Kafka Consumer Lag
+## Highlights
+- Saga pattern for distributed transactions
+- Outbox Pattern for transactional consistency
+- HPA on Kubernetes based on Kafka Consumer Lag
 
-## الدور
-مطوّر Backend: تصميم وبناء الخدمات الخلفية وواجهات API، وإدارة قواعد البيانات والتخزين المؤقت، وتنفيذ المصادقة والأمان وتحسين الأداء.
+## Role
+Backend Developer: design and build backend services and APIs, manage databases and caching, implement authentication and security, and optimize performance.
 
-## التقنيات المستخدمة
+## Technologies used
 C#, ASP.NET Core, Apache Kafka, PostgreSQL, Docker, Kubernetes, Saga Pattern
 
-التفاصيل في [TECHSTACK.md](./TECHSTACK.md).
+Details in [TECHSTACK.md](./TECHSTACK.md).

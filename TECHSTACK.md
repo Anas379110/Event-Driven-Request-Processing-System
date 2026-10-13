@@ -1,4 +1,4 @@
-# 🛠️ التقنيات المستخدمة — نظام معالجة الطلبات المبني على الأحداث
+# 🛠️ Technologies Used — Event-Driven Order Processing System
 
 - C#
 - ASP.NET Core
