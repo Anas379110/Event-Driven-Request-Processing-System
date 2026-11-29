@@ -2,7 +2,7 @@
 **Event-Driven Order Processing System** · Classification: Backend
 
 > This project is for a specific client, and the source code is not public.
-> Private client work — the source code is not public.
+> The source code is not published in this repository.
 
 ## Project Overview
 Order system implemented with Microservices using Kafka as the Event Bus.
