@@ -1,0 +1,21 @@
+name: Publish all-in-one image
+on:
+  push: { branches: [main], paths: [src/**, deploy/**, .github/workflows/publish-image.yml] }
+jobs:
+  ghcr:
+    runs-on: ubuntu-latest
+    permissions: { contents: read, packages: write }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: deploy/all-in-one/Dockerfile
+          push: true
+          tags: ghcr.io/anas379110/event-driven-order-processing:latest
