@@ -14,7 +14,7 @@ RUN for s in OrderService PaymentService InventoryService NotificationService Ap
 FROM mcr.microsoft.com/dotnet/aspnet:8.0
 RUN apt-get update && apt-get install -y --no-install-recommends openjdk-17-jre-headless curl procps \
     && rm -rf /var/lib/apt/lists/* \
-    && curl -fsSL https://downloads.apache.org/kafka/3.8.0/kafka_2.13-3.8.0.tgz -o /tmp/kafka.tgz \
+    && curl -fsSL https://archive.apache.org/dist/kafka/3.8.0/kafka_2.13-3.8.0.tgz -o /tmp/kafka.tgz \
     && tar -xzf /tmp/kafka.tgz -C /opt && mv /opt/kafka_2.13-3.8.0 /opt/kafka && rm /tmp/kafka.tgz
 WORKDIR /app
 COPY --from=build /out /app
