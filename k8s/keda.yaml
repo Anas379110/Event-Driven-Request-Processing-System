@@ -1,0 +1,60 @@
+# HPA by Kafka consumer lag, via KEDA ScaledObjects (one per consuming service).
+apiVersion: keda.sh/v1alpha1
+kind: ScaledObject
+metadata: { name: payment-service-scaler }
+spec:
+  scaleTargetRef: { name: payment-service }
+  minReplicaCount: 1
+  maxReplicaCount: 10
+  triggers:
+    - type: kafka
+      metadata:
+        bootstrapServers: kafka:9092
+        consumerGroup: payment-service
+        topic: payments
+        lagThreshold: "10"
+---
+apiVersion: keda.sh/v1alpha1
+kind: ScaledObject
+metadata: { name: inventory-service-scaler }
+spec:
+  scaleTargetRef: { name: inventory-service }
+  minReplicaCount: 1
+  maxReplicaCount: 10
+  triggers:
+    - type: kafka
+      metadata:
+        bootstrapServers: kafka:9092
+        consumerGroup: inventory-service
+        topic: inventory
+        lagThreshold: "10"
+---
+apiVersion: keda.sh/v1alpha1
+kind: ScaledObject
+metadata: { name: order-saga-scaler }
+spec:
+  scaleTargetRef: { name: order-service }
+  minReplicaCount: 1
+  maxReplicaCount: 5
+  triggers:
+    - type: kafka
+      metadata:
+        bootstrapServers: kafka:9092
+        consumerGroup: order-saga
+        topic: payments,inventory
+        lagThreshold: "10"
+---
+apiVersion: keda.sh/v1alpha1
+kind: ScaledObject
+metadata: { name: notification-service-scaler }
+spec:
+  scaleTargetRef: { name: notification-service }
+  minReplicaCount: 1
+  maxReplicaCount: 5
+  triggers:
+    - type: kafka
+      metadata:
+        bootstrapServers: kafka:9092
+        consumerGroup: notification-service
+        topic: notifications
+        lagThreshold: "10"

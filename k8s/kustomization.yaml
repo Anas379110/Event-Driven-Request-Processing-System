@@ -1,0 +1,4 @@
+resources:
+  - services.yaml
+  - kafka.yaml
+  - keda.yaml

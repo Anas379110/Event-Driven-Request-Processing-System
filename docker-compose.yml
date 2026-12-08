@@ -1,0 +1,94 @@
+# Full local run: real Kafka (KRaft, single broker) + Postgres + all five services.
+# Usage: docker compose up --build
+services:
+  kafka:
+    image: apache/kafka:3.8.0
+    hostname: kafka
+    environment:
+      KAFKA_NODE_ID: 1
+      KAFKA_PROCESS_ROLES: broker,controller
+      KAFKA_LISTENERS: PLAINTEXT://:9092,CONTROLLER://:9093
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:9092
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@kafka:9093
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_AUTO_CREATE_TOPICS_ENABLE: "true"
+      CLUSTER_ID: edops-kraft-single
+    healthcheck:
+      test: ["CMD-SHELL", "/opt/kafka/bin/kafka-broker-api-versions.sh --bootstrap-server localhost:9092 > /dev/null 2>&1"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_PASSWORD: devonly
+      POSTGRES_USER: edops
+    command: postgres -c max_connections=100
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U edops"]
+      interval: 3s
+      retries: 20
+
+  init-db:
+    image: postgres:16-alpine
+    depends_on:
+      postgres: { condition: service_healthy }
+    entrypoint: ["/bin/sh","-c"]
+    command:
+      - for d in orders payments inventory notifications; do
+          PGPASSWORD=devonly psql -h postgres -U edops -tc "SELECT 1 FROM pg_database WHERE datname='$$d'" | grep -q 1 ||
+          PGPASSWORD=devonly psql -h postgres -U edops -c "CREATE DATABASE $$d";
+        done
+
+  order-service:
+    build: { context: ., dockerfile: src/OrderService/Dockerfile }
+    depends_on:
+      kafka: { condition: service_healthy }
+      init-db: { condition: service_completed_successfully }
+    environment:
+      DATABASE_URL: Host=postgres;Database=orders;Username=edops;Password=devonly
+      KAFKA_BOOTSTRAP_SERVERS: kafka:9092
+    ports: ["5001:8080"]
+
+  payment-service:
+    build: { context: ., dockerfile: src/PaymentService/Dockerfile }
+    depends_on:
+      kafka: { condition: service_healthy }
+      init-db: { condition: service_completed_successfully }
+    environment:
+      DATABASE_URL: Host=postgres;Database=payments;Username=edops;Password=devonly
+      KAFKA_BOOTSTRAP_SERVERS: kafka:9092
+      PAYMENT_CEILING: "10000"
+    ports: ["5002:8080"]
+
+  inventory-service:
+    build: { context: ., dockerfile: src/InventoryService/Dockerfile }
+    depends_on:
+      kafka: { condition: service_healthy }
+      init-db: { condition: service_completed_successfully }
+    environment:
+      DATABASE_URL: Host=postgres;Database=inventory;Username=edops;Password=devonly
+      KAFKA_BOOTSTRAP_SERVERS: kafka:9092
+    ports: ["5003:8080"]
+
+  notification-service:
+    build: { context: ., dockerfile: src/NotificationService/Dockerfile }
+    depends_on:
+      kafka: { condition: service_healthy }
+      init-db: { condition: service_completed_successfully }
+    environment:
+      DATABASE_URL: Host=postgres;Database=notifications;Username=edops;Password=devonly
+      KAFKA_BOOTSTRAP_SERVERS: kafka:9092
+    ports: ["5004:8080"]
+
+  api-gateway:
+    build: { context: ., dockerfile: src/ApiGateway/Dockerfile }
+    depends_on: [order-service, payment-service, inventory-service, notification-service]
+    environment:
+      ORDER_URL: http://order-service:8080
+      PAYMENT_URL: http://payment-service:8080
+      INVENTORY_URL: http://inventory-service:8080
+      NOTIFICATION_URL: http://notification-service:8080
+    ports: ["8080:8080"]
