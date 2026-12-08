@@ -1,0 +1,62 @@
+﻿
+Microsoft Visual Studio Solution File, Format Version 12.00
+# Visual Studio Version 17
+VisualStudioVersion = 17.0.31903.59
+MinimumVisualStudioVersion = 10.0.40219.1
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "src", "src", "{7C36822D-F358-4A9D-AE60-5F49168AC252}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "OrderService", "src\OrderService\OrderService.csproj", "{B812D700-9738-4C85-9B0F-2067ECA4A9ED}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "PaymentService", "src\PaymentService\PaymentService.csproj", "{2CF6C56D-F864-4057-AD03-43F16659A857}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "InventoryService", "src\InventoryService\InventoryService.csproj", "{603B1B96-29DF-44E7-A60E-273EDCCD1946}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "NotificationService", "src\NotificationService\NotificationService.csproj", "{1965E35F-4057-4DFB-8EAE-9E0213BD35EC}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "ApiGateway", "src\ApiGateway\ApiGateway.csproj", "{A4C132E4-F61B-450D-9E77-AC23B8979D65}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Shared", "src\Shared\Shared.csproj", "{308001FF-FD30-49EC-8396-23259F42A24C}"
+EndProject
+Global
+	GlobalSection(SolutionConfigurationPlatforms) = preSolution
+		Debug|Any CPU = Debug|Any CPU
+		Release|Any CPU = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(SolutionProperties) = preSolution
+		HideSolutionNode = FALSE
+	EndGlobalSection
+	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{B812D700-9738-4C85-9B0F-2067ECA4A9ED}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{B812D700-9738-4C85-9B0F-2067ECA4A9ED}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{B812D700-9738-4C85-9B0F-2067ECA4A9ED}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{B812D700-9738-4C85-9B0F-2067ECA4A9ED}.Release|Any CPU.Build.0 = Release|Any CPU
+		{2CF6C56D-F864-4057-AD03-43F16659A857}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{2CF6C56D-F864-4057-AD03-43F16659A857}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{2CF6C56D-F864-4057-AD03-43F16659A857}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{2CF6C56D-F864-4057-AD03-43F16659A857}.Release|Any CPU.Build.0 = Release|Any CPU
+		{603B1B96-29DF-44E7-A60E-273EDCCD1946}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{603B1B96-29DF-44E7-A60E-273EDCCD1946}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{603B1B96-29DF-44E7-A60E-273EDCCD1946}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{603B1B96-29DF-44E7-A60E-273EDCCD1946}.Release|Any CPU.Build.0 = Release|Any CPU
+		{1965E35F-4057-4DFB-8EAE-9E0213BD35EC}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{1965E35F-4057-4DFB-8EAE-9E0213BD35EC}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{1965E35F-4057-4DFB-8EAE-9E0213BD35EC}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{1965E35F-4057-4DFB-8EAE-9E0213BD35EC}.Release|Any CPU.Build.0 = Release|Any CPU
+		{A4C132E4-F61B-450D-9E77-AC23B8979D65}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{A4C132E4-F61B-450D-9E77-AC23B8979D65}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{A4C132E4-F61B-450D-9E77-AC23B8979D65}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{A4C132E4-F61B-450D-9E77-AC23B8979D65}.Release|Any CPU.Build.0 = Release|Any CPU
+		{308001FF-FD30-49EC-8396-23259F42A24C}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{308001FF-FD30-49EC-8396-23259F42A24C}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{308001FF-FD30-49EC-8396-23259F42A24C}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{308001FF-FD30-49EC-8396-23259F42A24C}.Release|Any CPU.Build.0 = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(NestedProjects) = preSolution
+		{B812D700-9738-4C85-9B0F-2067ECA4A9ED} = {7C36822D-F358-4A9D-AE60-5F49168AC252}
+		{2CF6C56D-F864-4057-AD03-43F16659A857} = {7C36822D-F358-4A9D-AE60-5F49168AC252}
+		{603B1B96-29DF-44E7-A60E-273EDCCD1946} = {7C36822D-F358-4A9D-AE60-5F49168AC252}
+		{1965E35F-4057-4DFB-8EAE-9E0213BD35EC} = {7C36822D-F358-4A9D-AE60-5F49168AC252}
+		{A4C132E4-F61B-450D-9E77-AC23B8979D65} = {7C36822D-F358-4A9D-AE60-5F49168AC252}
+		{308001FF-FD30-49EC-8396-23259F42A24C} = {7C36822D-F358-4A9D-AE60-5F49168AC252}
+	EndGlobalSection
+EndGlobal
