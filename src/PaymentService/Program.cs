@@ -5,9 +5,7 @@ using Shared.Outbox;
 using Shared.Transport;
 
 var builder = WebApplication.CreateBuilder(args);
-var cs = builder.Configuration.GetConnectionString("Postgres")
-    ?? builder.Configuration["DATABASE_URL"]
-    ?? "Host=localhost;Database=payments";
+var cs = Shared.Boot.DbConfig.Resolve(builder.Configuration, "payments");
 builder.Services.AddDbContext<PaymentDb>(o => o.UseNpgsql(cs));
 builder.Services.AddSingleton<IEventTransport>(sp =>
     TransportFactory.Create(builder.Configuration, sp.GetRequiredService<ILoggerFactory>().CreateLogger("Transport"), cs));

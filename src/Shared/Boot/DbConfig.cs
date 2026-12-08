@@ -1,0 +1,24 @@
+using Microsoft.Extensions.Configuration;
+
+namespace Shared.Boot;
+
+/// <summary>
+/// Resolves the service's Postgres connection string. If the string carries no
+/// Password= entry, the password is appended from the DB_PASSWORD environment
+/// variable, so deploys can keep the secret in a separate env var from config.
+/// </summary>
+public static class DbConfig
+{
+    public static string Resolve(IConfiguration cfg, string fallbackDb)
+    {
+        var cs = cfg.GetConnectionString("Postgres")
+            ?? cfg["DATABASE_URL"]
+            ?? $"Host=localhost;Database={fallbackDb}";
+        if (!cs.Contains("Password=", StringComparison.OrdinalIgnoreCase))
+        {
+            var pw = cfg["DB_PASSWORD"];
+            if (!string.IsNullOrEmpty(pw)) cs += ";Password=" + pw;
+        }
+        return cs;
+    }
+}

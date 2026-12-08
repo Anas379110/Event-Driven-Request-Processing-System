@@ -5,9 +5,7 @@ using Shared.Outbox;
 using Shared.Transport;
 
 var builder = WebApplication.CreateBuilder(args);
-var cs = builder.Configuration.GetConnectionString("Postgres")
-    ?? builder.Configuration["DATABASE_URL"]
-    ?? "Host=localhost;Database=notifications";
+var cs = Shared.Boot.DbConfig.Resolve(builder.Configuration, "notifications");
 builder.Services.AddDbContext<NotificationDb>(o => o.UseNpgsql(cs));
 builder.Services.AddSingleton<IEventTransport>(sp =>
     TransportFactory.Create(builder.Configuration, sp.GetRequiredService<ILoggerFactory>().CreateLogger("Transport"), cs));
