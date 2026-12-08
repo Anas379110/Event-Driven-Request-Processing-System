@@ -5,7 +5,7 @@ export KAFKA_HEAP_OPTS="-Xmx176m -Xms176m"
 export KAFKA_LOG_DIRS=/tmp/kafka-data
 
 if [ ! -d "$KAFKA_LOG_DIRS" ]; then
-  /opt/kafka/bin/kafka-storage.sh format -t edops-kraft-single -c /opt/kafka/config/kraft/server.properties --standalone > /dev/null
+  /opt/kafka/bin/kafka-storage.sh format -t edops-kraft-single -c /opt/kafka/config/kraft/server.properties > /dev/null
 fi
 # KRaft single-node config
 cat > /tmp/kraft.properties <<KP
