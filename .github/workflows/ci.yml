@@ -21,4 +21,4 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: docker/setup-buildx-action@v3
-      - run: docker build -f src/${{ matrix.service }}/Dockerfile -t edops/${{ matrix.service }}:ci .
+      - run: docker build -f src/${{ matrix.service }}/Dockerfile -t edops/$(echo "${{ matrix.service }}" | tr "[:upper:]" "[:lower:]"):ci .
