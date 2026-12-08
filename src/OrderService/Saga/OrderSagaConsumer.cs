@@ -11,7 +11,7 @@ namespace OrderService.Saga;
 /// Order saga orchestrator: drives Pending -> PaymentProcessing -> InventoryReserving ->
 /// Confirmed, with compensation (refund + cancellation) on any failure leg.
 /// </summary>
-public sealed class OrderSagaConsumer : EventConsumer
+public class OrderSagaConsumer : EventConsumer
 {
     private readonly IServiceProvider _sp;
     protected override string ConsumerGroup => "order-saga";
@@ -27,7 +27,7 @@ public sealed class OrderSagaConsumer : EventConsumer
 
         if (m.Topic == TopicNames.Payments)
         {
-            if (Try<PaymentCompleted>(m, out var ok))
+            if (Envelope.TryUnpack<PaymentCompleted>(m.Json, out var ok))
             {
                 var order = await LoadAsync(db, ok!.OrderId, ct);
                 if (order.Status == OrderStatus.PaymentProcessing)
@@ -37,12 +37,12 @@ public sealed class OrderSagaConsumer : EventConsumer
                         new InventoryReserveRequested(ok.OrderId, Lines(order), DateTimeOffset.UtcNow));
                 }
             }
-            else if (Try<PaymentFailed>(m, out var fail))
+            else if (Envelope.TryUnpack<PaymentFailed>(m.Json, out var fail))
             {
                 var order = await LoadAsync(db, fail!.OrderId, ct);
                 Cancel(db, order, $"payment failed: {fail.Reason}");
             }
-            else if (Try<PaymentRefunded>(m, out var refund))
+            else if (Envelope.TryUnpack<PaymentRefunded>(m.Json, out var refund))
             {
                 var order = await LoadAsync(db, refund!.OrderId, ct);
                 if (order.Status != OrderStatus.Cancelled)
@@ -51,7 +51,7 @@ public sealed class OrderSagaConsumer : EventConsumer
         }
         else // inventory
         {
-            if (Try<InventoryReserved>(m, out var ok))
+            if (Envelope.TryUnpack<InventoryReserved>(m.Json, out var ok))
             {
                 var order = await LoadAsync(db, ok!.OrderId, ct);
                 if (order.Status == OrderStatus.InventoryReserving)
@@ -62,7 +62,7 @@ public sealed class OrderSagaConsumer : EventConsumer
                         new NotificationRequested(ok.OrderId, order.CustomerId, "order-confirmed", $"Order {ok.OrderId} confirmed", DateTimeOffset.UtcNow));
                 }
             }
-            else if (Try<InventoryReservationFailed>(m, out var fail))
+            else if (Envelope.TryUnpack<InventoryReservationFailed>(m.Json, out var fail))
             {
                 var order = await LoadAsync(db, fail!.OrderId, ct);
                 if (order.Status == OrderStatus.InventoryReserving)
@@ -94,10 +94,4 @@ public sealed class OrderSagaConsumer : EventConsumer
         await db.Orders.Include(o => o.Lines).FirstOrDefaultAsync(o => o.Id == id, ct)
         ?? throw new InvalidOperationException($"order {id} not found");
 
-    private static bool Try<T>(TransportMessage m, out T? evt)
-    {
-        evt = default;
-        try { evt = JsonSerializer.Deserialize<T>(m.Json); return evt is not null; }
-        catch { return false; }
-    }
 }

@@ -1,44 +1,29 @@
-var builder = WebApplication.CreateBuilder(args);
+using Microsoft.EntityFrameworkCore;
+using NotificationService;
+using Shared.Boot;
+using Shared.Outbox;
+using Shared.Transport;
 
-// Add services to the container.
-// Learn more about configuring Swagger/OpenAPI at https://aka.ms/aspnetcore/swashbuckle
-builder.Services.AddEndpointsApiExplorer();
-builder.Services.AddSwaggerGen();
+var builder = WebApplication.CreateBuilder(args);
+var cs = builder.Configuration.GetConnectionString("Postgres")
+    ?? builder.Configuration["DATABASE_URL"]
+    ?? "Host=localhost;Database=notifications";
+builder.Services.AddDbContext<NotificationDb>(o => o.UseNpgsql(cs));
+builder.Services.AddSingleton<IEventTransport>(sp =>
+    TransportFactory.Create(builder.Configuration, sp.GetRequiredService<ILoggerFactory>().CreateLogger("Transport"), cs));
+builder.Services.AddHostedService<OutboxPublisher<NotificationDb>>();
+builder.Services.AddHostedService<NotificationConsumer>();
 
 var app = builder.Build();
+using (var scope = app.Services.CreateScope())
+    await scope.ServiceProvider.GetRequiredService<NotificationDb>().Database.EnsureCreatedAsync();
 
-// Configure the HTTP request pipeline.
-if (app.Environment.IsDevelopment())
-{
-    app.UseSwagger();
-    app.UseSwaggerUI();
-}
-
-app.UseHttpsRedirection();
-
-var summaries = new[]
-{
-    "Freezing", "Bracing", "Chilly", "Cool", "Mild", "Warm", "Balmy", "Hot", "Sweltering", "Scorching"
-};
-
-app.MapGet("/weatherforecast", () =>
-{
-    var forecast =  Enumerable.Range(1, 5).Select(index =>
-        new WeatherForecast
-        (
-            DateOnly.FromDateTime(DateTime.Now.AddDays(index)),
-            Random.Shared.Next(-20, 55),
-            summaries[Random.Shared.Next(summaries.Length)]
-        ))
-        .ToArray();
-    return forecast;
-})
-.WithName("GetWeatherForecast")
-.WithOpenApi();
-
+app.MapGet("/health", () => Results.Ok(new { status = "ok", service = "notification" }));
+app.MapGet("/notifications", async (NotificationDb db, int? take) =>
+    await db.Notifications.OrderByDescending(n => n.At).Take(Math.Clamp(take ?? 50, 1, 200))
+        .Select(n => new { n.OrderId, n.CustomerId, n.Kind, n.Message, n.At }).ToListAsync());
+app.MapGet("/notifications/{orderId:guid}", async (Guid orderId, NotificationDb db) =>
+    await db.Notifications.Where(n => n.OrderId == orderId)
+        .Select(n => new { n.CustomerId, n.Kind, n.Message, n.At }).ToListAsync());
 app.Run();
-
-record WeatherForecast(DateOnly Date, int TemperatureC, string? Summary)
-{
-    public int TemperatureF => 32 + (int)(TemperatureC / 0.5556);
-}
+public partial class Program { }

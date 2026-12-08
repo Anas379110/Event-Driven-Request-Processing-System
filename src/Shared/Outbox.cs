@@ -19,6 +19,31 @@ public class OutboxMessage
     public int Attempts { get; set; }
 }
 
+public record EventEnvelope(string Type, JsonElement Data);
+
+/// <summary>
+/// Event envelope: every staged/published payload carries its contract type name, so consumers
+/// distinguish same-shaped records (e.g. PaymentRequested vs PaymentRefundRequested).
+/// </summary>
+public static class Envelope
+{
+    public static string Pack<T>(T evt) =>
+        JsonSerializer.Serialize(new EventEnvelope(typeof(T).Name, JsonSerializer.SerializeToElement(evt)));
+
+    public static bool TryUnpack<T>(string json, out T? evt)
+    {
+        evt = default;
+        try
+        {
+            var env = JsonSerializer.Deserialize<EventEnvelope>(json);
+            if (env is null || env.Type != typeof(T).Name) return false;
+            evt = env.Data.Deserialize<T>();
+            return evt is not null;
+        }
+        catch { return false; }
+    }
+}
+
 public static class OutboxWriter
 {
     /// <summary>Stage an event in the outbox inside the caller's current DbContext transaction.</summary>
@@ -28,7 +53,7 @@ public static class OutboxWriter
         {
             Topic = topic,
             Key = key,
-            Payload = JsonSerializer.Serialize(evt),
+            Payload = Envelope.Pack(evt),
         });
     }
 }
