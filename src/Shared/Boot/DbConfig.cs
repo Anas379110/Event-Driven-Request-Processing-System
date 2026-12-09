@@ -21,4 +21,21 @@ public static class DbConfig
         }
         return cs;
     }
+
+    /// <summary>
+    /// Resolves the shared event-bus connection string for the Postgres transport:
+    /// EVENT_BUS_URL when set (all services point at one shared bus database),
+    /// otherwise the service's own connection string. Same DB_PASSWORD append rule.
+    /// </summary>
+    public static string ResolveBus(IConfiguration cfg, string serviceConnection)
+    {
+        var cs = cfg["EVENT_BUS_URL"];
+        if (string.IsNullOrWhiteSpace(cs)) return serviceConnection;
+        if (!cs.Contains("Password=", StringComparison.OrdinalIgnoreCase))
+        {
+            var pw = cfg["DB_PASSWORD"];
+            if (!string.IsNullOrEmpty(pw)) cs += ";Password=" + pw;
+        }
+        return cs;
+    }
 }

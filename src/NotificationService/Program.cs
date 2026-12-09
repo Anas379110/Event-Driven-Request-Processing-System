@@ -8,7 +8,7 @@ var builder = WebApplication.CreateBuilder(args);
 var cs = Shared.Boot.DbConfig.Resolve(builder.Configuration, "notifications");
 builder.Services.AddDbContext<NotificationDb>(o => o.UseNpgsql(cs));
 builder.Services.AddSingleton<IEventTransport>(sp =>
-    TransportFactory.Create(builder.Configuration, sp.GetRequiredService<ILoggerFactory>().CreateLogger("Transport"), cs));
+    TransportFactory.Create(builder.Configuration, sp.GetRequiredService<ILoggerFactory>().CreateLogger("Transport"), Shared.Boot.DbConfig.ResolveBus(builder.Configuration, cs)));
 builder.Services.AddHostedService<OutboxPublisher<NotificationDb>>();
 builder.Services.AddHostedService<NotificationConsumer>();
 

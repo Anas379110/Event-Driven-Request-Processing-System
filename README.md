@@ -17,7 +17,7 @@ Messaging is Kafka-native: topics per domain (`orders`, `payments`, `inventory`,
 ## Quality
 - 14 automated tests (payment, inventory, saga incl. stale-event protection and idempotency) — all green in CI.
 - GitHub Actions CI: build + tests, plus per-service Docker build matrix.
-- Published all-in-one container image: `ghcr.io/anas379110/event-driven-order-processing:latest` (Kafka KRaft single broker + all services + gateway; built and pushed by CI).
+- Published all-in-one container image: `ghcr.io/anas379110/event-driven-order-processing:latest` (all four services + gateway on one container; built and pushed by CI).
 
 ## Run locally (full stack)
 ```
@@ -39,7 +39,7 @@ docker run -p 8080:8080 \
   -e DB_PASSWORD="..." \
   ghcr.io/anas379110/event-driven-order-processing:latest
 ```
-The image starts a single-node Kafka KRaft broker and all services on one container; the gateway listens on `$PORT`. `DB_PASSWORD` is a separate env var on purpose: it is appended to each connection string at startup so the secret never sits inside config values.
+The image runs all four services and the gateway on one container with the **Postgres-backed event transport** (`Shared/PostgresTransport`): a polled `bus_events` table with consumer-group cursors, at-least-once, the same publish/poll/ack contract as the Kafka transport. Kafka is not embedded in this image: real Kafka (KRaft single broker) was deployed first and provably exceeded the free host's 512MB container, with repeated `java.lang.OutOfMemoryError` in the KRaft quorum controller (deploy logs, Dec 9 2026). The services are transport-agnostic behind `IEventTransport`; whenever `KAFKA_BOOTSTRAP_SERVERS` is set they use the Kafka-native transport instead (docker-compose locally, Kubernetes in `k8s/`). The gateway listens on `$PORT`. `DB_PASSWORD` is a separate env var on purpose: it is appended to each connection string at startup so the secret never sits inside config values. The four services share one bus database for events (`EVENT_BUS_URL`, defaulting to the notifications database).
 
 ## Kubernetes (deploy-ready manifests)
 `k8s/` holds a Kafka StatefulSet, one Deployment per service, KEDA ScaledObjects that autoscale consumers on Kafka lag, and a kustomization entrypoint. These manifests are deploy-ready and documented as such; the free-tier production deployment uses the all-in-one image above, so the K8s path is provided for clusters, not claimed as the live setup.

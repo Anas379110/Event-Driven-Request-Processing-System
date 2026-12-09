@@ -10,7 +10,7 @@ var builder = WebApplication.CreateBuilder(args);
 var cs = Shared.Boot.DbConfig.Resolve(builder.Configuration, "orders");
 builder.Services.AddDbContext<OrderDb>(o => o.UseNpgsql(cs));
 builder.Services.AddSingleton<IEventTransport>(sp =>
-    TransportFactory.Create(builder.Configuration, sp.GetRequiredService<ILoggerFactory>().CreateLogger("Transport"), cs));
+    TransportFactory.Create(builder.Configuration, sp.GetRequiredService<ILoggerFactory>().CreateLogger("Transport"), Shared.Boot.DbConfig.ResolveBus(builder.Configuration, cs)));
 builder.Services.AddHostedService<OutboxPublisher<OrderDb>>();
 builder.Services.AddHostedService<OrderSagaConsumer>();
 
