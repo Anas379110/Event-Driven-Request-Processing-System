@@ -41,6 +41,17 @@ docker run -p 8080:8080 \
 ```
 The image runs all four services and the gateway on one container with the **Postgres-backed event transport** (`Shared/PostgresTransport`): a polled `bus_events` table with consumer-group cursors, at-least-once, the same publish/poll/ack contract as the Kafka transport. Kafka is not embedded in this image: real Kafka (KRaft single broker) was deployed first and provably exceeded the free host's 512MB container, with repeated `java.lang.OutOfMemoryError` in the KRaft quorum controller (deploy logs, Dec 9 2026). The services are transport-agnostic behind `IEventTransport`; whenever `KAFKA_BOOTSTRAP_SERVERS` is set they use the Kafka-native transport instead (docker-compose locally, Kubernetes in `k8s/`). The gateway listens on `$PORT`. `DB_PASSWORD` is a separate env var on purpose: it is appended to each connection string at startup so the secret never sits inside config values. The four services share one bus database for events (`EVENT_BUS_URL`, defaulting to the notifications database).
 
+## Live deployment (verified Dec 9, 2026)
+Production: https://event-driven-order-processing-dd7ab.containers.snapdeploy.app/ on SnapDeploy's free tier (one 512MB container running the all-in-one image, four Neon serverless Postgres databases). The free tier sleeps after ~15 minutes idle; the first visit wakes it in about 60-90 seconds.
+
+Verified live on Dec 9, 2026 against the production URL:
+- `GET /health` returns all five components ok (gateway, order, payment, inventory, notification).
+- Happy path: `POST /orders` (2 x SKU-RED, total 500) moved `InventoryReserving` to `Confirmed` in about 8 seconds; stock for SKU-RED dropped from 100 free to 98 free (2 reserved); a notification `order-confirmed` was recorded.
+- Compensation path: an order for an unstocked SKU moved to `Cancelled` with reason `inventory unavailable; payment refunded`, and its `order-cancelled` notification was recorded.
+- Decline path: an order over the payment ceiling (25000) moved to `Cancelled` with reason `payment failed: amount 25000 exceeds ceiling 10000`, with its `order-cancelled` notification.
+
+Try it: `curl https://event-driven-order-processing-dd7ab.containers.snapdeploy.app/health` (after the wake page clears on a sleeping container), then `POST /orders` with `{"customerId":"c1","items":[{"sku":"SKU-RED","quantity":1,"unitPrice":250}]}` and poll `GET /orders/{id}`.
+
 ## Kubernetes (deploy-ready manifests)
 `k8s/` holds a Kafka StatefulSet, one Deployment per service, KEDA ScaledObjects that autoscale consumers on Kafka lag, and a kustomization entrypoint. These manifests are deploy-ready and documented as such; the free-tier production deployment uses the all-in-one image above, so the K8s path is provided for clusters, not claimed as the live setup.
 
