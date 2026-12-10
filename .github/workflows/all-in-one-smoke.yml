@@ -1,7 +1,7 @@
 name: All-in-one container smoke
 on:
   push:
-    branches: [fix/order-events-supervision]
+    branches: [fix/order-events-supervision, fix/order-events-health]
   pull_request:
     paths: ['deploy/all-in-one/**', 'src/**', '.github/workflows/all-in-one-smoke.yml']
 permissions:
@@ -15,6 +15,8 @@ jobs:
       - run: docker build -f deploy/all-in-one/Dockerfile -t order-events:smoke .
       - name: Verify startup and service recovery
         run: bash deploy/all-in-one/smoke.sh
+      - name: Verify health classification and parallelism
+        run: bash deploy/all-in-one/health-smoke.sh
       - name: Report logs on failure
         if: failure()
         run: docker logs order-events-smoke

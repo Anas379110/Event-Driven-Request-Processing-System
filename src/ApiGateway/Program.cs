@@ -1,3 +1,4 @@
+using System.Net.Sockets;
 using System.Text.Json;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -22,23 +23,17 @@ builder.Services.AddHttpClient("hc").ConfigureHttpClient(c => c.Timeout = TimeSp
 
 var app = builder.Build();
 
-app.MapGet("/health", async (IHttpClientFactory f) =>
+var healthTargets = new (string Name, string Url)[]
 {
-    var targets = new Dictionary<string, string>
-    {
-        ["order"] = Order, ["payment"] = Payment, ["inventory"] = Inventory, ["notification"] = Notification,
-    };
-    var results = new Dictionary<string, string>();
-    foreach (var (name, url) in targets)
-    {
-        try
-        {
-            using var r = await f.CreateClient("hc").GetAsync($"{url}/health");
-            results[name] = r.IsSuccessStatusCode ? "ok" : $"unhealthy:{(int)r.StatusCode}";
-        }
-        catch { results[name] = "down"; }
-    }
-    var ok = results.Values.All(v => v == "ok");
+    ("order", Order), ("payment", Payment), ("inventory", Inventory), ("notification", Notification),
+};
+app.MapGet("/health", async (IHttpClientFactory factory, CancellationToken cancellationToken) =>
+{
+    using var client = factory.CreateClient("hc");
+    var probes = await Task.WhenAll(healthTargets.Select(async target =>
+        (target.Name, Status: await CheckHealthAsync(client, target.Url, cancellationToken))));
+    var results = probes.ToDictionary(probe => probe.Name, probe => probe.Status);
+    var ok = results.Values.All(status => status == "ok");
     return Results.Json(new { status = ok ? "ok" : "degraded", service = "gateway", downstream = results }, statusCode: ok ? 200 : 503);
 });
 
@@ -58,6 +53,27 @@ app.MapGet("/api", () => Results.Json(new
 
 app.MapReverseProxy();
 app.Run();
+
+static async Task<string> CheckHealthAsync(HttpClient client, string url, CancellationToken cancellationToken)
+{
+    try
+    {
+        using var response = await client.GetAsync($"{url.TrimEnd('/')}/health", HttpCompletionOption.ResponseHeadersRead, cancellationToken);
+        return response.IsSuccessStatusCode ? "ok" : $"unhealthy:{(int)response.StatusCode}";
+    }
+    catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
+    {
+        return "timeout";
+    }
+    catch (HttpRequestException ex) when (ex.InnerException is SocketException { SocketErrorCode: SocketError.ConnectionRefused })
+    {
+        return "connection_refused";
+    }
+    catch (HttpRequestException)
+    {
+        return "unreachable";
+    }
+}
 
 static Yarp.ReverseProxy.Configuration.RouteConfig Route(string id, string path, string clusterId) => new()
 {
