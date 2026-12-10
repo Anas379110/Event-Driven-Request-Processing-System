@@ -1,0 +1,20 @@
+name: All-in-one container smoke
+on:
+  push:
+    branches: [fix/order-events-supervision]
+  pull_request:
+    paths: ['deploy/all-in-one/**', 'src/**', '.github/workflows/all-in-one-smoke.yml']
+permissions:
+  contents: read
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -f deploy/all-in-one/Dockerfile -t order-events:smoke .
+      - name: Verify startup and service recovery
+        run: bash deploy/all-in-one/smoke.sh
+      - name: Report logs on failure
+        if: failure()
+        run: docker logs order-events-smoke
